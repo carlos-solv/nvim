@@ -1,3 +1,4 @@
+require("config.remote_clipboard").setup()
 vim.g.mapleader = " "
 vim.o.nu = true
 vim.o.relativenumber = true
