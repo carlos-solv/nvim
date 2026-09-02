@@ -37,7 +37,7 @@ vim.pack.add({
   { src = gh("ficcdaf/ashen.nvim"),                          name = "ashen.nvim" },
   { src = gh("tahayvr/matteblack.nvim"),                     name = "matteblack.nvim" },
   { src = gh("omacom-io/lumon.nvim"),                        name = "lumon.nvim" },
-  { src = gh("bjarneo/aether.nvim"),                         name = "aether.nvim" },
+  { src = gh("bjarneo/aether.nvim"),                         name = "aether.nvim",                  version = "v3" },
   { src = gh("bjarneo/hackerman.nvim"),                      name = "hackerman.nvim" },
   { src = gh("kepano/flexoki-neovim"),                       name = "flexoki-neovim" },
   { src = gh("OldJobobo/retro-82.nvim"),                     name = "retro-82.nvim" },

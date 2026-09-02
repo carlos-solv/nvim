@@ -2,10 +2,10 @@
 --
 -- Omarchy stages the active theme in ~/.local/state/omarchy/current/theme and
 -- writes its slug to .../theme.name. Every theme ships a colors.toml (the 16
--- ANSI colors plus background/foreground/accent) and most ship a neovim.lua
--- naming the colorscheme that theme was built around. This module reads both,
--- picks a colorscheme that is actually installed here, and re-applies on
--- `omarchy theme set` without a restart.
+-- ANSI colors plus background/foreground/accent) and a neovim.lua naming the
+-- colorscheme it was built around. This module reads both, picks a colorscheme
+-- that is actually installed here, and re-applies on `omarchy theme set`
+-- without a restart.
 --
 -- It is deliberately non-destructive: with no Omarchy present, or when the
 -- system theme names a colorscheme this config does not have, the colorscheme
@@ -22,6 +22,12 @@ local config = {
   map = {},
   -- colorscheme to use when nothing resolves; nil keeps the current one
   fallback = nil,
+  -- plugins config.pack configures itself, whose theme opts must not be
+  -- replayed over that configuration
+  skip_setup = { catppuccin = true },
+  -- merged over the opts a theme declares, so the palette-generated themes
+  -- keep the transparency config.pack asks catppuccin for
+  setup_opts = { transparent = true },
   -- mirror the theme palette into :terminal buffers
   terminal_colors = true,
   -- rebuild bufferline's highlights when the colorscheme changes
@@ -63,9 +69,23 @@ local function is_dark(hex)
   return luminance < 0.5
 end
 
+local function plugin_module(src)
+  if type(src) ~= "string" then
+    return nil
+  end
+  local name = src:match("([^/]+)$") or src
+  return (name:gsub("%.nvim$", ""):gsub("%-nvim$", ""))
+end
+
 -- The theme's neovim.lua is a LazyVim plugin spec. Only the returned table is
 -- read; the opts functions some themes carry are never called.
-local function declared_colorscheme()
+--
+-- Two things come out of it. The colorscheme name, and the colorscheme
+-- plugin's own opts when it ships any: themes with no Neovim colorscheme of
+-- their own are generated from Omarchy's universal template, which pins
+-- aether.nvim and passes the entire palette through opts.colors. Without
+-- forwarding that, aether loads its stock colors instead of the theme's.
+local function declared()
   local chunk = loadfile(THEME_DIR .. "/neovim.lua")
   if not chunk then
     return nil
@@ -76,11 +96,18 @@ local function declared_colorscheme()
     return nil
   end
 
+  local colorscheme, setup
   for _, entry in ipairs(spec) do
-    if type(entry) == "table" and type(entry.opts) == "table" and type(entry.opts.colorscheme) == "string" then
-      return entry.opts.colorscheme
+    if type(entry) == "table" and type(entry.opts) == "table" then
+      if type(entry.opts.colorscheme) == "string" then
+        colorscheme = entry.opts.colorscheme
+      else
+        setup = { module = entry.name or plugin_module(entry[1]), opts = entry.opts }
+      end
     end
   end
+
+  return colorscheme, setup
 end
 
 local function installed_colorschemes()
@@ -110,7 +137,7 @@ local function variants(name)
   return out
 end
 
-local function resolve(slug)
+local function resolve(slug, declared_name)
   local installed = installed_colorschemes()
 
   local candidates = {}
@@ -124,7 +151,7 @@ local function resolve(slug)
   end
 
   consider(config.map[slug])
-  consider(declared_colorscheme())
+  consider(declared_name)
   consider(slug)
 
   for _, name in ipairs(candidates) do
@@ -206,7 +233,19 @@ function M.apply()
     vim.o.background = is_dark(colors.background) and "dark" or "light"
   end
 
-  local colorscheme = resolve(slug)
+  local declared_name, setup = declared()
+  local colorscheme = resolve(slug, declared_name)
+
+  -- Only hand the theme's opts to the plugin they were written for.
+  if colorscheme and setup and setup.module and not config.skip_setup[setup.module] then
+    if declared_name and vim.tbl_contains(variants(declared_name), colorscheme) then
+      local plugin_opts = vim.tbl_deep_extend("force", setup.opts, config.setup_opts or {})
+      pcall(function()
+        require(setup.module).setup(plugin_opts)
+      end)
+    end
+  end
+
   if colorscheme then
     local ok = pcall(vim.cmd.colorscheme, colorscheme)
     M.state.colorscheme = ok and colorscheme or nil

@@ -6,7 +6,8 @@
     },
     "aether.nvim": {
       "rev": "567efb778534e11ee1072d4fe27178f705a27d8a",
-      "src": "https://github.com/bjarneo/aether.nvim"
+      "src": "https://github.com/bjarneo/aether.nvim",
+      "version": "'v3'"
     },
     "ashen.nvim": {
       "rev": "bfb04bd50b69d863469b2deb9fb361cf0d945ba7",
