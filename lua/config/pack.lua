@@ -23,7 +23,25 @@ vim.pack.add({
   { src = gh("nvim-treesitter/nvim-treesitter"),             name = "nvim-treesitter",              version = "main" },
   { src = gh("folke/snacks.nvim"),                           name = "snacks.nvim" },
   { src = gh("coder/claudecode.nvim"),                       name = "claudecode.nvim" },
-  { src = gh("LunarVim/bigfile.nvim"),                       name = "bigfile" }
+  { src = gh("LunarVim/bigfile.nvim"),                       name = "bigfile" },
+
+  -- Colorschemes for the Omarchy system themes, so config.omarchy can follow
+  -- whatever `omarchy theme set` picks. Inert until one is applied.
+  { src = gh("folke/tokyonight.nvim"),                       name = "tokyonight.nvim" },
+  { src = gh("ellisonleao/gruvbox.nvim"),                    name = "gruvbox.nvim" },
+  { src = gh("EdenEast/nightfox.nvim"),                      name = "nightfox.nvim" },
+  { src = gh("rebelot/kanagawa.nvim"),                       name = "kanagawa.nvim" },
+  { src = gh("rose-pine/neovim"),                            name = "rose-pine" },
+  { src = gh("neanias/everforest-nvim"),                     name = "everforest-nvim" },
+  { src = gh("ribru17/bamboo.nvim"),                         name = "bamboo.nvim" },
+  { src = gh("ficcdaf/ashen.nvim"),                          name = "ashen.nvim" },
+  { src = gh("tahayvr/matteblack.nvim"),                     name = "matteblack.nvim" },
+  { src = gh("omacom-io/lumon.nvim"),                        name = "lumon.nvim" },
+  { src = gh("bjarneo/aether.nvim"),                         name = "aether.nvim" },
+  { src = gh("bjarneo/hackerman.nvim"),                      name = "hackerman.nvim" },
+  { src = gh("kepano/flexoki-neovim"),                       name = "flexoki-neovim" },
+  { src = gh("OldJobobo/retro-82.nvim"),                     name = "retro-82.nvim" },
+  { src = gh("xero/miasma.nvim"),                            name = "miasma.nvim" },
 })
 
 vim.api.nvim_create_autocmd("PackChanged", {
