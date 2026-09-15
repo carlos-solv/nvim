@@ -151,14 +151,78 @@ require("lualine").setup({
 })
 
 -- bufferline
-local bufferline_highlights
-if (vim.g.colors_name or ""):find("catppuccin") then
-  bufferline_highlights = require("catppuccin.special.bufferline").get_theme()
+-- No explicit `highlights` table here: bufferline derives its colors from
+-- whichever colorscheme is active and recomputes them on every `ColorScheme`
+-- event, so it stays in sync when Omarchy switches the system theme. A
+-- static table (e.g. baked from catppuccin) would freeze the tabline to
+-- that one theme's palette forever.
+require("bufferline").setup({})
+
+-- `:colorscheme` clears every highlight group before loading the new theme,
+-- and omarchy_theme.lua strips background colors afterwards for the
+-- transparent-terminal look (see plugin/after/transparency.lua). Both of
+-- those can leave bufferline's own ColorScheme-triggered recompute with
+-- nothing to derive a visible active-buffer highlight from.
+--
+-- Feeding an accent color through `setup()`'s `highlights` table (tried
+-- first) doesn't hold up: that table becomes bufferline's own `config.user`,
+-- so its *next* internal ColorScheme recompute replays this exact snapshot
+-- forever instead of deriving fresh colors, and per-filetype devicon groups
+-- (BufferLineDevIconLuaSelected etc.) are set with `default = true`, which
+-- nvim_set_hl refuses to apply once a group already has any definition —
+-- so a plain re-`setup()` call can't fix an icon that already drew once.
+--
+-- So instead: leave bufferline's own setup() untouched (dynamic, no
+-- `highlights` override) and, separately, force our accent color directly
+-- with plain (non-`default`) nvim_set_hl calls, which always win regardless
+-- of whatever bufferline set. Re-run on every ColorScheme (scheduled after
+-- the transparency pass) and on every buffer switch, since a filetype's
+-- devicon group only exists once bufferline has drawn it at least once.
+local function sync_bufferline_highlights()
+  local function hl(name)
+    local ok, h = pcall(vim.api.nvim_get_hl, 0, { name = name, link = false })
+    return ok and h or {}
+  end
+
+  local accent_bg = hl("TabLineSel").bg or hl("Visual").bg or hl("CursorLine").bg or 0x3b4261
+  local accent_fg = hl("TabLineSel").fg or hl("Normal").fg or 0xffffff
+
+  vim.api.nvim_set_hl(0, "BufferLineBufferSelected", { fg = accent_fg, bg = accent_bg, bold = true })
+  vim.api.nvim_set_hl(0, "BufferLineIndicatorSelected", { fg = accent_bg, bg = accent_bg })
+  vim.api.nvim_set_hl(0, "BufferLineSeparatorSelected", { fg = accent_bg, bg = accent_bg })
+  vim.api.nvim_set_hl(0, "BufferLineTabSeparatorSelected", { fg = accent_bg, bg = accent_bg })
+  vim.api.nvim_set_hl(0, "BufferLineNumbersSelected", { fg = accent_fg, bg = accent_bg, bold = true })
+
+  -- Keep each devicon's own fg (its language color), force only its bg.
+  for _, name in ipairs(vim.fn.getcompletion("BufferLineDevIcon", "highlight")) do
+    if name:match("Selected$") then
+      local icon_hl = hl(name)
+      icon_hl.bg = accent_bg
+      icon_hl.link = nil
+      vim.api.nvim_set_hl(0, name, icon_hl)
+    end
+  end
 end
 
-require("bufferline").setup({
-  highlights = bufferline_highlights,
+local bufferline_sync_group = vim.api.nvim_create_augroup("BufferlineThemeSync", { clear = true })
+
+vim.api.nvim_create_autocmd("ColorScheme", {
+  group = bufferline_sync_group,
+  callback = function()
+    vim.schedule(sync_bufferline_highlights)
+  end,
 })
+
+-- A filetype's devicon group is only created the first time bufferline
+-- draws it, so re-stamp on every buffer switch to catch newly-opened ones.
+vim.api.nvim_create_autocmd({ "BufEnter", "BufWinEnter" }, {
+  group = bufferline_sync_group,
+  callback = function()
+    vim.schedule(sync_bufferline_highlights)
+  end,
+})
+
+sync_bufferline_highlights()
 
 -- indent guides
 -- require("ibl").setup({})
@@ -178,10 +242,13 @@ require("conform").setup({
     javascript = { "prettierd", "prettier", stop_after_first = true },
     javascriptreact = { "prettierd", "prettier", stop_after_first = true },
     css = { "prettierd", "prettier", stop_after_first = true },
+    scss = { "prettierd", "prettier", stop_after_first = true },
     typescript = { "prettierd", "prettier", stop_after_first = true },
     typescriptreact = { "prettierd", "prettier", stop_after_first = true },
     liquid = { "prettierd", "prettier", stop_after_first = true },
+    graphql = { "prettierd", "prettier", stop_after_first = true },
     json = { "prettierd", "prettier", stop_after_first = true },
+    jsonc = { "prettierd", "prettier", stop_after_first = true },
     markdown = { "prettier", lsp_format = "fallback" },
   },
   format_on_save = false,

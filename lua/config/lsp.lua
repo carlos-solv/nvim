@@ -103,8 +103,6 @@ do
     ".eslintrc.json",
     ".eslintrc.yaml",
     ".eslintrc.yml",
-    "package.json",
-    ".git",
   },
   settings = {
     validate = "on",

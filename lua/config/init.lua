@@ -5,6 +5,19 @@ require('config.lsp')
 require('config.autocmds')
 
 do
+  local omarchy_theme = require('config.omarchy_theme')
+  -- vim.pack.add()'s install/load guarantees are documented as reliable only
+  -- once init.lua sourcing has finished, so apply after startup, not during it.
+  vim.api.nvim_create_autocmd("VimEnter", {
+    once = true,
+    callback = function()
+      omarchy_theme.apply()
+      omarchy_theme.watch()
+    end,
+  })
+end
+
+do
   local ok, hooks = pcall(require, "ibl.hooks")
   if ok then
     hooks.register(hooks.type.ACTIVE, function(bufnr)
