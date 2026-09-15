@@ -23,7 +23,7 @@ vim.pack.add({
   { src = gh("nvim-treesitter/nvim-treesitter"),             name = "nvim-treesitter",              version = "main" },
   { src = gh("folke/snacks.nvim"),                           name = "snacks.nvim" },
   { src = gh("coder/claudecode.nvim"),                       name = "claudecode.nvim" },
-  { src = gh("LunarVim/bigfile.nvim"),                       name = "bigfile" }
+  { src = gh("LunarVim/bigfile.nvim"),                       name = "bigfile" },
 })
 
 vim.api.nvim_create_autocmd("PackChanged", {
@@ -108,6 +108,7 @@ vim.api.nvim_create_autocmd("FileType", {
     "liquid",
     "html",
     "javascript",
+    "javascriptreact",
     "css",
     "lua",
     "markdown",
@@ -115,11 +116,14 @@ vim.api.nvim_create_autocmd("FileType", {
     "query",
     "svelte",
     "typescript",
+    "typescriptreact",
     "tsx",
     "vue",
     "xml",
     "go",
     "vim",
+    "json",
+    "jsonc"
   },
   callback = function()
     vim.treesitter.start()
