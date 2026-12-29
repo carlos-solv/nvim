@@ -2,7 +2,7 @@
 --
 -- External tools: odin and gdb from pacman; ols and odinfmt from Mason
 -- (`:MasonInstall ols` ships both). raylib needs no setup: Odin bundles the
--- bindings and library as `vendor:raylib`.
+-- fails to link (Arch raylib version mismatch), see scripts/odin-raylib.sh.
 
 require("nvim-treesitter").install({ "odin" })
 
