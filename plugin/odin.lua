@@ -123,3 +123,37 @@ vim.api.nvim_create_autocmd("FileType", {
     end, "Test")
   end,
 })
+
+-- Better Comments style highlighting for notes. Matching is per line.
+vim.pack.add({ "https://github.com/nvim-mini/mini.hipatterns" })
+
+local hipatterns = require("mini.hipatterns")
+hipatterns.setup()
+
+local function set_note_colors()
+  vim.api.nvim_set_hl(0, "NoteHeading",   { fg = "#7dcfff", bold = true })
+  vim.api.nvim_set_hl(0, "NoteImportant", { fg = "#ff5d62", bold = true })
+  vim.api.nvim_set_hl(0, "NoteQuestion",  { fg = "#5fafff" })
+  vim.api.nvim_set_hl(0, "NoteHighlight", { fg = "#98c379" })
+  vim.api.nvim_set_hl(0, "NoteTodo",      { fg = "#ff9e3b" })
+end
+set_note_colors()
+-- Theme changes clear custom highlights, so reapply them.
+vim.api.nvim_create_autocmd("ColorScheme", { callback = set_note_colors })
+
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "odin",
+  callback = function(ev)
+    hipatterns.enable(ev.buf, {
+      highlighters = {
+        heading   = { pattern = "^%s*/%*%s*%S.*", group = "NoteHeading" },
+        title     = { pattern = "//%s*#.*",       group = "NoteHeading" },
+        error     = { pattern = "//%s*ERROR:.*",  group = "NoteImportant" },
+        important = { pattern = "//%s*!.*",       group = "NoteImportant" },
+        question  = { pattern = "//%s*%?.*",      group = "NoteQuestion" },
+        highlight = { pattern = "//%s*%*.*",      group = "NoteHighlight" },
+        todo      = { pattern = "//%s*TODO.*",    group = "NoteTodo" },
+      },
+    })
+  end,
+})
