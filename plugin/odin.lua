@@ -138,8 +138,10 @@ local function set_note_colors()
   vim.api.nvim_set_hl(0, "NoteTodo",      { fg = "#ff9e3b" })
 end
 set_note_colors()
--- Theme changes clear custom highlights, so reapply them.
-vim.api.nvim_create_autocmd("ColorScheme", { callback = set_note_colors })
+-- Theme changes clear custom highlights, so reapply them. VimEnter is needed too:
+-- init.lua applies the Omarchy theme inside a non-nested VimEnter autocmd, which
+-- does not trigger ColorScheme.
+vim.api.nvim_create_autocmd({ "VimEnter", "ColorScheme" }, { callback = set_note_colors })
 
 vim.api.nvim_create_autocmd("FileType", {
   pattern = "odin",
