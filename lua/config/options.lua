@@ -37,7 +37,7 @@ vim.o.splitbelow = true
 vim.o.undofile = true
 
 -- Swap File
-vim.o.swapfile = false
+vim.o.swapfile = true
 
 -- Clipboard
 vim.o.clipboard = "unnamedplus"
