@@ -130,18 +130,78 @@ vim.pack.add({ "https://github.com/nvim-mini/mini.hipatterns" })
 local hipatterns = require("mini.hipatterns")
 hipatterns.setup()
 
+-- Tint the theme's comment color instead of using full-strength colors, so notes
+-- stay quieter than code in any theme. Strength: 0 = plain comment, 1 = full tint.
+local NOTE_TINTS = {
+  NoteHeading   = { 0x9ccfd8, 0.55 },
+  NoteImportant = { 0xe8a0a8, 0.55 },
+  NoteQuestion  = { 0xa3b8ef, 0.55 },
+  NoteHighlight = { 0xa9c99a, 0.50 },
+  NoteTodo      = { 0xd9b3e6, 0.55 },
+  NoteCode      = { 0xf0c078, 0.70 },
+}
+
+local function blend(from, to, strength)
+  local color = 0
+  for _, unit in ipairs({ 0x10000, 0x100, 1 }) do
+    local a = math.floor(from / unit) % 256
+    local b = math.floor(to / unit) % 256
+    color = color + math.floor(a + (b - a) * strength + 0.5) * unit
+  end
+  return color
+end
+
 local function set_note_colors()
-  vim.api.nvim_set_hl(0, "NoteHeading",   { fg = "#7dcfff", bold = true })
-  vim.api.nvim_set_hl(0, "NoteImportant", { fg = "#ff5d62", bold = true })
-  vim.api.nvim_set_hl(0, "NoteQuestion",  { fg = "#5fafff" })
-  vim.api.nvim_set_hl(0, "NoteHighlight", { fg = "#98c379" })
-  vim.api.nvim_set_hl(0, "NoteTodo",      { fg = "#ff9e3b" })
+  local comment = vim.api.nvim_get_hl(0, { name = "Comment", link = false }).fg or 0x808080
+  for name, tint in pairs(NOTE_TINTS) do
+    vim.api.nvim_set_hl(0, name, { fg = blend(comment, tint[1], tint[2]) })
+  end
 end
 set_note_colors()
 -- Theme changes clear custom highlights, so reapply them. VimEnter is needed too:
 -- init.lua applies the Omarchy theme inside a non-nested VimEnter autocmd, which
 -- does not trigger ColorScheme.
 vim.api.nvim_create_autocmd({ "VimEnter", "ColorScheme" }, { callback = set_note_colors })
+
+-- Backticks also delimit Odin raw strings, so ask Tree-sitter whether a match is
+-- inside a comment. Returning nil leaves the text alone.
+local function in_comment(bufnr, data, block_only)
+  local ok, parser = pcall(vim.treesitter.get_parser, bufnr, "odin")
+  if not ok or not parser then
+    return false
+  end
+  parser:parse()
+  local node = vim.treesitter.get_node({
+    bufnr = bufnr,
+    pos = { data.line - 1, data.from_col - 1 },
+    ignore_injections = true,
+  })
+  while node do
+    local kind = node:type()
+    if kind == "block_comment" or (kind == "comment" and not block_only) then
+      return true
+    end
+    node = node:parent()
+  end
+  return false
+end
+
+local function code_in_comment(bufnr, _, data)
+  return in_comment(bufnr, data, false) and "NoteCode" or nil
+end
+
+local function escape_in_block_comment(bufnr, _, data)
+  return in_comment(bufnr, data, true) and "NoteCode" or nil
+end
+
+-- Escape sequences; `N` also counts as a digit, for notes like `\xNN`.
+local ESCAPES = {
+  "\\[abefnrtv\\\"']",
+  "\\[0-7N][0-7N][0-7N]",
+  "\\x" .. ("[%xN]"):rep(2),
+  "\\u" .. ("[%xN]"):rep(4),
+  "\\U" .. ("[%xN]"):rep(8),
+}
 
 vim.api.nvim_create_autocmd("FileType", {
   pattern = "odin",
@@ -155,6 +215,16 @@ vim.api.nvim_create_autocmd("FileType", {
         question  = { pattern = "//%s*%?.*",      group = "NoteQuestion" },
         highlight = { pattern = "//%s*%*.*",      group = "NoteHighlight" },
         todo      = { pattern = "//%s*TODO.*",    group = "NoteTodo" },
+        code      = {
+          pattern = "`[^`]+`",
+          group = code_in_comment,
+          extmark_opts = { priority = 210 }, -- above the whole-line markers (200)
+        },
+        escape    = {
+          pattern = ESCAPES,
+          group = escape_in_block_comment,
+          extmark_opts = { priority = 210 },
+        },
       },
     })
   end,
